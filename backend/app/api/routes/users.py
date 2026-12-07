@@ -1,8 +1,8 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import col, delete, func, select
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlmodel import col, delete, func, or_, select
 
 from app import crud
 from app.api.deps import (
@@ -34,16 +34,40 @@ router = APIRouter(prefix="/users", tags=["users"])
     dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+    q: Annotated[str, Query(max_length=120)] = "",
+    is_active: bool | None = None,
+    is_superuser: bool | None = None,
+) -> UsersPublic:
     """
     Retrieve users.
     """
 
-    count_statement = select(func.count()).select_from(User)
+    filters = []
+    if keyword := q.strip():
+        filters.append(
+            or_(
+                col(User.email).icontains(keyword, autoescape=True),
+                col(User.full_name).icontains(keyword, autoescape=True),
+            )
+        )
+    if is_active is not None:
+        filters.append(col(User.is_active) == is_active)
+    if is_superuser is not None:
+        filters.append(col(User.is_superuser) == is_superuser)
+
+    count_statement = select(func.count()).select_from(User).where(*filters)
     count = session.exec(count_statement).one()
 
     statement = (
-        select(User).order_by(col(User.created_at).desc()).offset(skip).limit(limit)
+        select(User)
+        .where(*filters)
+        .order_by(col(User.created_at).desc().nulls_last(), col(User.id).asc())
+        .offset(skip)
+        .limit(limit)
     )
     users = session.exec(statement).all()
 

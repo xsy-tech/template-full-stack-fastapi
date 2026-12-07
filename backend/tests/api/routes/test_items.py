@@ -79,6 +79,35 @@ def test_read_items(
     assert len(content["data"]) >= 2
 
 
+def test_read_items_search_orders_and_scopes_results(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    path = f"{settings.API_V1_STR}/items/"
+    keyword = f"test_{uuid.uuid4().hex}"
+    for headers, title in [
+        (superuser_token_headers, "Zeta"),
+        (normal_user_token_headers, "alpha"),
+        (normal_user_token_headers, "Beta"),
+    ]:
+        response = client.post(
+            path, headers=headers, json={"title": title, "description": keyword}
+        )
+        assert response.status_code == 200
+
+    query = {"q": keyword.upper(), "sort": "title", "skip": 1, "limit": 1}
+    response = client.get(path, headers=normal_user_token_headers, params=query)
+    assert response.status_code == 200
+    assert response.json()["count"] == 2
+    assert [item["title"] for item in response.json()["data"]] == ["Beta"]
+
+    response = client.get(path, headers=superuser_token_headers, params=query)
+    assert response.status_code == 200
+    assert response.json()["count"] == 3
+    assert [item["title"] for item in response.json()["data"]] == ["Beta"]
+
+
 def test_update_item(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:

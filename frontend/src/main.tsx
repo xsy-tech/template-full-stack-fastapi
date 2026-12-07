@@ -49,7 +49,12 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster richColors closeButton />
+        <Toaster
+          richColors
+          closeButton
+          containerAriaLabel="通知"
+          toastOptions={{ closeButtonAriaLabel: "关闭通知" }}
+        />
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,

@@ -34,6 +34,40 @@ def test_get_users_normal_user_me(
     assert current_user["email"] == settings.EMAIL_TEST_USER
 
 
+def test_read_users_combines_search_status_and_role(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    keyword = f"Team-{uuid.uuid4().hex}"
+    expected = crud.create_user(
+        session=db,
+        user_create=UserCreate(
+            email=random_email(),
+            password=random_lower_string(),
+            full_name=keyword,
+            is_active=False,
+        ),
+    )
+    crud.create_user(
+        session=db,
+        user_create=UserCreate(
+            email=random_email(), password=random_lower_string(), full_name=keyword
+        ),
+    )
+    path = f"{settings.API_V1_STR}/users/"
+    query = {"q": keyword.lower(), "is_active": False, "is_superuser": False}
+    response = client.get(path, headers=superuser_token_headers, params=query)
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+    assert [user["id"] for user in response.json()["data"]] == [str(expected.id)]
+    assert (
+        client.get(path, headers=normal_user_token_headers, params=query).status_code
+        == 403
+    )
+
+
 def test_create_user_new_email(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:

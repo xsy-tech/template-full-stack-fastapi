@@ -1,8 +1,8 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException
-from sqlmodel import col, func, select
+from fastapi import APIRouter, HTTPException, Query
+from sqlmodel import col, func, or_, select
 
 from app.api.deps import CurrentUser, SessionDep
 from app.models import Item, ItemCreate, ItemPublic, ItemsPublic, ItemUpdate, Message
@@ -12,35 +12,42 @@ router = APIRouter(prefix="/items", tags=["items"])
 
 @router.get("/", response_model=ItemsPublic)
 def read_items(
-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
-) -> Any:
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: int = 0,
+    limit: int = 100,
+    q: Annotated[str, Query(max_length=120)] = "",
+    sort: Literal["newest", "oldest", "title"] = "newest",
+) -> ItemsPublic:
     """
     Retrieve items.
     """
 
-    if current_user.is_superuser:
-        count_statement = select(func.count()).select_from(Item)
-        count = session.exec(count_statement).one()
-        statement = (
-            select(Item).order_by(col(Item.created_at).desc()).offset(skip).limit(limit)
+    filters = []
+    if not current_user.is_superuser:
+        filters.append(col(Item.owner_id) == current_user.id)
+    if keyword := q.strip():
+        filters.append(
+            or_(
+                col(Item.title).icontains(keyword, autoescape=True),
+                col(Item.description).icontains(keyword, autoescape=True),
+            )
         )
-        items = session.exec(statement).all()
-    else:
-        count_statement = (
-            select(func.count())
-            .select_from(Item)
-            .where(Item.owner_id == current_user.id)
-        )
-        count = session.exec(count_statement).one()
-        statement = (
-            select(Item)
-            .where(Item.owner_id == current_user.id)
-            .order_by(col(Item.created_at).desc())
-            .offset(skip)
-            .limit(limit)
-        )
-        items = session.exec(statement).all()
 
+    ordering = {
+        "newest": col(Item.created_at).desc().nulls_last(),
+        "oldest": col(Item.created_at).asc().nulls_last(),
+        "title": func.lower(col(Item.title)).asc(),
+    }
+    count = session.exec(select(func.count()).select_from(Item).where(*filters)).one()
+    statement = (
+        select(Item)
+        .where(*filters)
+        .order_by(ordering[sort], col(Item.id).asc())
+        .offset(skip)
+        .limit(limit)
+    )
+    items = session.exec(statement).all()
     items_public = [ItemPublic.model_validate(item) for item in items]
     return ItemsPublic(data=items_public, count=count)
 

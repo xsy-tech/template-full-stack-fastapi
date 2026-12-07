@@ -1,0 +1,39 @@
+# Repository Guidelines
+
+## Project Structure
+
+- `backend/app/` contains the FastAPI app. Add endpoints under `api/routes/`, SQLModel models in `models.py`, CRUD helpers in `crud.py`, and Alembic revisions under `alembic/versions/`.
+- `frontend/src/` contains the React and TypeScript app, including TanStack Router routes, shared components, and the generated API client in `client/`. Put static assets in `frontend/public/`.
+- Edit email templates in `packages/react-email/emails/` and regenerate backend HTML with `bun run email:export`.
+
+## External PostgreSQL
+
+Use an externally provisioned PostgreSQL instance. Do not install PostgreSQL locally or start the Compose `db` service. Obtain the connection string before running the backend, migrations, or tests. Set `DATABASE_URL` in the environment using `postgresql://USER:PASSWORD@HOST:PORT/DBNAME`. Keep credentials out of the tracked `.env`.
+
+## Local Development and Build
+
+- Start Mailpit from the root with `docker compose up -d --no-deps mailpit`.
+- With Python 3.14, run `uv sync`, `uv run bash scripts/prestart.sh` (migrate and seed), and `uv run fastapi dev` (port 8000) from `backend/`.
+- From the root, run `bun install` and `bun run dev` (Vite on port 5173). In `frontend/`, run `bun run build` to type-check and build into `backend/app/frontend/`.
+- After OpenAPI changes, run `bash scripts/generate-client.sh` from the root and commit the generated client.
+
+## Coding Style
+
+Use four spaces and snake_case for Python functions, and two spaces and PascalCase component names for React. Ruff formats and lints Python, mypy and ty check types, and Biome checks the frontend. Run `uv run prek run --all-files` from the root.
+
+## Testing
+
+- Add pytest cases in `backend/tests/**/test_*.py`. With the external test database prepared, run `uv run bash scripts/test.sh` from `backend/`. CI requires 90% backend coverage.
+- Put Playwright specs in `frontend/tests/*.spec.ts`. With the local API and Mailpit running, run `bun run test` from `frontend/`.
+
+## Website Language
+
+Default to Simplified Chinese (`zh-CN`). Localize interface text, validation, and user-facing errors. Set HTML `lang="zh-CN"`.
+
+## Commits and Pull Requests
+
+Use short, descriptive subjects. Git history contains the initial commit and automated dependency bumps. Keep PRs focused, summarize changes and test results, and reference related issues. Open a GitHub Discussion before major changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Agent Instructions
+
+Use codebase-memory-mcp first for code discovery. Index the repository if needed and start with `search_graph`. For business concurrency, use conditional updates, version checks, unique constraints, or leases with increasing fencing tokens. Never use `SELECT ... FOR UPDATE` or its variants. Check affected row counts and handle conflicts explicitly. Test idempotency, stale worker rejection, failure without watermark advancement, and tenant isolation.

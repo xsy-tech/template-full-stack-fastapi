@@ -22,8 +22,9 @@ interface MainProps {
 
 export function Main({ items }: MainProps) {
   const { isMobile, setOpenMobile } = useSidebar()
-  const router = useRouterState()
-  const currentPath = router.location.pathname
+  const currentPath = useRouterState({
+    select: (state) => state.location.pathname,
+  })
 
   const handleMenuClick = () => {
     if (isMobile) {
@@ -32,7 +33,7 @@ export function Main({ items }: MainProps) {
   }
 
   return (
-    <SidebarGroup>
+    <SidebarGroup className="px-2.5 group-data-[collapsible=icon]:px-2">
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
@@ -44,6 +45,7 @@ export function Main({ items }: MainProps) {
                   tooltip={item.title}
                   isActive={isActive}
                   asChild
+                  className="h-9 gap-2.5 rounded-md px-2.5 transition-colors [&>svg]:size-[15px]"
                 >
                   <RouterLink to={item.path} onClick={handleMenuClick}>
                     <item.icon />

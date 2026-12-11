@@ -13,8 +13,11 @@ permissions:
 
 jobs:
   deploy:
-    # Do not deploy the template repository, only projects created from it
-    if: github.repository != 'fastapi/full-stack-fastapi-template'
+    # Template repositories only deploy when someone explicitly dispatches the workflow.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.repository != 'fastapi/full-stack-fastapi-template' &&
+       github.repository != 'xsy-tech/template-full-stack-fastapi')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

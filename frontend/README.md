@@ -93,29 +93,29 @@ The frontend code is structured as follows:
 
 ## End-to-End Testing with Playwright
 
-The frontend includes initial end-to-end tests using Playwright. To run the tests, you need to have the Docker Compose stack running. Start the stack with the following command:
+The frontend includes end-to-end tests using Playwright. Export `DATABASE_URL` for a dedicated external test database reachable from the containers and start the test stack from the repository root.
 
 ```bash
-docker compose run --rm backend bash scripts/prestart.sh
-docker compose up -d --wait backend
+docker compose run --build --rm backend bash scripts/prestart.sh
+docker compose up -d --wait backend mailpit
 ```
 
-Then, you can run the tests with the following command:
+From the `frontend/` directory, run the tests against the Compose app.
 
 ```bash
-bunx playwright test
+PLAYWRIGHT_BASE_URL=http://localhost:8000 bunx playwright test
 ```
 
 You can also run your tests in UI mode to see the browser and interact with it running:
 
 ```bash
-bunx playwright test --ui
+PLAYWRIGHT_BASE_URL=http://localhost:8000 bunx playwright test --ui
 ```
 
-To stop and remove the Docker Compose stack and clean the data created in tests, use the following command:
+From the repository root, stop and remove the Compose test services.
 
 ```bash
-docker compose down -v
+docker compose down
 ```
 
 To update the tests, navigate to the tests directory and modify the existing test files or add new ones as needed.

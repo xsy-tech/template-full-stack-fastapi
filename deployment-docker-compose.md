@@ -18,47 +18,31 @@ The `--filter=":- .gitignore"` option tells `rsync` to use the same ignore rules
 
 ## Configure the Application
 
-### Environment Variables
+Copy the production settings example to a private environment file outside the
+checkout. Replace the placeholders in `/path/to/fastapi-production.env`.
+[Production environment example](./.env.production.example)
 
-Set the application domain, project name, and first superuser email:
-
-```bash
-export DOMAIN=fastapi-project.example.com
-export PROJECT_NAME="Full Stack FastAPI Project"
-export FIRST_SUPERUSER=admin@example.com
-```
-
-You can also configure these environment variables as needed:
-
-* `SMTP_HOST`: The SMTP server host from your email provider.
-* `SMTP_USER`: The SMTP server user.
-* `EMAILS_FROM_EMAIL`: The email account used to send emails.
-* `SENTRY_DSN`: The DSN for Sentry.
-
-### Secrets
-
-Generate and set secure values for the database password, token signing key, and first superuser password:
-
-```bash
-export POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-export FIRST_SUPERUSER_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-```
-
-To use an authenticated email provider, also set `SMTP_PASSWORD`.
+- Set `DOMAIN` to the public hostname and `PROJECT_NAME` to the project name.
+- Set `DATABASE_URL` to an external PostgreSQL URL reachable from the backend container. Use the database provider's TLS and credential settings.
+- Set `FIRST_SUPERUSER` to the bootstrap admin email. Generate distinct values for `SECRET_KEY` and `FIRST_SUPERUSER_PASSWORD`, for example with `python -c 'import secrets; print(secrets.token_urlsafe(32))'`.
+- To enable email, set `SMTP_HOST` and `EMAILS_FROM_EMAIL`. Set `SMTP_PORT`, `SMTP_TLS`, `SMTP_SSL`, `SMTP_USER`, and `SMTP_PASSWORD` as required by your provider.
+- To enable Sentry, set `SENTRY_DSN`.
 
 ## Deploy
 
 ```bash
 cd /root/code/app/
-docker compose -f compose.yml -f compose.deploy.yml build
-docker compose -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
-docker compose -f compose.yml -f compose.deploy.yml up -d
+docker compose --env-file /path/to/fastapi-production.env -f compose.yml -f compose.deploy.yml build
+docker compose --env-file /path/to/fastapi-production.env -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
+docker compose --env-file /path/to/fastapi-production.env -f compose.yml -f compose.deploy.yml up -d --wait
+curl --fail --show-error https://fastapi.example.com/api/v1/utils/health-check/
+curl --fail --show-error https://fastapi.example.com/
 ```
 
-The `compose.deploy.yml` file adds HTTPS and automatic certificate handling to the shared `compose.yml` configuration. Explicitly listing both files excludes the local settings from `compose.override.yml`.
-
-The backend Docker image builds the frontend, so the server does not need Bun or prebuilt frontend files.
+Replace the example hostname in the health checks with your domain.
+Explicitly listing the Compose files selects the production HTTPS settings.
+The production backend serves the frontend built into the root Docker image.
+Compose sets `FRONTEND_HOST` to `https://${DOMAIN}`.
 
 ## Deploy with GitHub Actions
 
@@ -84,7 +68,7 @@ To enable Sentry, add the optional `SENTRY_DSN` repository variable.
 
 Add these repository secrets:
 
-* `POSTGRES_PASSWORD`
+* `DATABASE_URL`
 * `SECRET_KEY`
 * `FIRST_SUPERUSER_PASSWORD`
 
@@ -126,4 +110,4 @@ Application (frontend and API): `https://fastapi-project.example.com`
 
 Interactive API docs: `https://fastapi-project.example.com/docs`
 
-Adminer: `https://adminer.fastapi-project.example.com`
+Adminer: `https://adminer.fastapi-project.example.com`. Enter the external database host and credentials at login.

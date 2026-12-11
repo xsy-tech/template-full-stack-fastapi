@@ -8,7 +8,7 @@
 
 ## External PostgreSQL
 
-Use an externally provisioned PostgreSQL instance. Do not install PostgreSQL locally or start the Compose `db` service. Obtain the connection string before running the backend, migrations, or tests. Set `DATABASE_URL` in the environment using `postgresql://USER:PASSWORD@HOST:PORT/DBNAME`. Keep credentials out of the tracked `.env`.
+Use an externally provisioned PostgreSQL instance for development, tests, migrations, and production. Set `DATABASE_URL` at runtime using `postgresql://USER:PASSWORD@HOST:PORT/DBNAME`. Never start a local database with Compose, shell commands, or project scripts. Use a dedicated external database for tests because the suite deletes its test data. Keep credentials out of source control and the Docker build context.
 
 ## Local Development and Build
 
@@ -16,6 +16,13 @@ Use an externally provisioned PostgreSQL instance. Do not install PostgreSQL loc
 - With Python 3.14, run `uv sync`, `uv run bash scripts/prestart.sh` (migrate and seed), and `uv run fastapi dev` (port 8000) from `backend/`.
 - From the root, run `bun install` and `bun run dev` (Vite on port 5173). In `frontend/`, run `bun run build` to type-check and build into `backend/app/frontend/`.
 - After OpenAPI changes, run `bash scripts/generate-client.sh` from the root and commit the generated client.
+
+## Deployment
+
+- Keep the default production build in the root `Dockerfile`. The image selects production mode, runs as a non-root user, and checks `/api/v1/utils/health-check/`. Build the frontend in the image and copy it to `backend/app/frontend/`.
+- Use `compose.yml` for shared services, `compose.override.yml` for development reload and tools, and `compose.deploy.yml` for production HTTPS and runtime configuration. Keep local defaults in `.env` and deployment placeholders in `.env.production.example`.
+- Use runtime configuration to supply production credentials and the external database URL. Run migrations and seeding through `backend/scripts/prestart.sh` before starting the application. Verify development startup, production image health, and the frontend served at `/` when deployment settings change.
+- Keep runnable development, production build, container startup, and health commands in the README.
 
 ## Coding Style
 

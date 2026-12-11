@@ -4,14 +4,16 @@ WORKDIR /app
 
 COPY package.json bun.lock /app/
 COPY frontend/package.json /app/frontend/
+COPY packages/react-email/package.json /app/packages/react-email/
 
 WORKDIR /app/frontend
 
-RUN bun install
+RUN bun ci
 
 COPY ./frontend /app/frontend
 
 ARG VITE_API_URL=
+ENV VITE_API_URL=${VITE_API_URL}
 
 RUN bun run build
 
@@ -50,6 +52,7 @@ COPY ./backend/scripts /app/backend/scripts
 COPY ./backend/pyproject.toml ./backend/alembic.ini /app/backend/
 
 COPY ./backend/app /app/backend/app
+COPY ./backend/tests /app/backend/tests
 
 COPY --from=frontend-build /app/backend/app/frontend /app/backend/app/frontend
 

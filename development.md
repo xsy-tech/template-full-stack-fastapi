@@ -2,12 +2,14 @@
 
 ## Local Development
 
-For local development, run PostgreSQL and Mailpit with Docker Compose, and run the FastAPI and Vite development servers locally.
+Use an external PostgreSQL database dedicated to development. Export its
+connection URL as `DATABASE_URL` before starting the backend or running
+migrations. Run the FastAPI and Vite development servers locally.
 
-Start the supporting services:
+Start Mailpit from the repository root.
 
 ```bash
-docker compose up -d db mailpit
+docker compose up -d --no-deps mailpit
 ```
 
 Then, from the `backend` directory, install the dependencies and prepare the database:
@@ -54,11 +56,12 @@ The build is written to `backend/app/frontend` and served by FastAPI at <http://
 
 ## Full Stack with Docker Compose
 
-To run the backend and built frontend in Docker Compose:
+To run the backend and built frontend in Docker Compose, use a
+`DATABASE_URL` reachable from the containers.
 
 ```bash
-docker compose run --rm backend bash scripts/prestart.sh
-docker compose watch
+docker compose run --build --rm backend bash scripts/prestart.sh
+docker compose watch backend mailpit proxy adminer
 ```
 
 Now you can open these URLs:
@@ -89,19 +92,32 @@ The `compose.override.yml` file adds local development settings, such as mountin
 
 The `compose.deploy.yml` file contains the deployment-specific settings, including HTTPS and automatic certificate handling. It is explicitly combined with `compose.yml` when deploying the application.
 
-The backend reads local settings from the `.env` file. Docker Compose also uses it for variable interpolation and passes the settings each container needs.
-
-After changing variables, make sure you restart the stack:
-
-```bash
-docker compose watch
-```
+The native backend reads local defaults from the root `.env`. Docker
+Compose uses the same file for development interpolation and reads
+`DATABASE_URL` from your shell. Recreate the affected containers after
+changing their environment variables.
 
 ## The `.env` File
 
-The tracked `.env` file contains local development defaults, passwords, and other configuration. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names.
+The tracked `.env` contains development-only defaults and credential
+placeholders. The development Compose override sets the SMTP host to the
+Mailpit service. Inject actual credentials through your shell or deployment
+environment. [FastAPI Cloud guide](./deployment.md) · [Docker Compose guide](./deployment-docker-compose.md)
 
-Do not store deployment secrets in `.env`. Configure them as described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md).
+## CI Test Databases
+
+Configure GitHub Actions secrets for dedicated external test databases.
+Use a separate database for the backend suite, the Compose migration check,
+and each Playwright shard. The backend and Playwright suites write test data.
+
+- `TEST_DATABASE_URL_BACKEND` supplies the backend test suite.
+- `TEST_DATABASE_URL_COMPOSE` supplies the Compose migration check.
+- `TEST_DATABASE_URL_PLAYWRIGHT_1` through `TEST_DATABASE_URL_PLAYWRIGHT_4` supply the four Playwright shards.
+
+When a secret is unavailable, the corresponding job reports that its
+database-backed steps were skipped. The Compose health and frontend checks
+still run. For local tests set `DATABASE_URL` to a dedicated external test
+database before running the test commands.
 
 ## Pre-commit Hooks and Code Linting
 

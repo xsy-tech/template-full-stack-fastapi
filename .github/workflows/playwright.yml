@@ -57,6 +57,7 @@ jobs:
       fail-fast: false
     concurrency:
       group: external-db-playwright-${{ matrix.shardIndex }}
+      queue: max
     env:
       DATABASE_URL: >-
         ${{ (matrix.shardIndex == 1 && secrets.TEST_DATABASE_URL_PLAYWRIGHT_1) ||

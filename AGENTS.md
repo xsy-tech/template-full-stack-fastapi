@@ -12,8 +12,10 @@ Use an externally provisioned PostgreSQL instance. Do not install PostgreSQL loc
 
 ## Local Development and Build
 
+- Bind all service listeners and published ports to `0.0.0.0`. Use a hostname or an interface address to connect to the service.
+
 - Start Mailpit from the root with `docker compose up -d --no-deps mailpit`.
-- With Python 3.14, run `uv sync`, `uv run bash scripts/prestart.sh` (migrate and seed), and `uv run fastapi dev` (port 8000) from `backend/`.
+- With Python 3.14, run `uv sync`, `uv run bash scripts/prestart.sh` (migrate and seed), and `uv run fastapi dev --host 0.0.0.0` (port 8000) from `backend/`.
 - From the root, run `bun install` and `bun run dev` (Vite on port 5173). In `frontend/`, run `bun run build` to type-check and build into `backend/app/frontend/`.
 - After OpenAPI changes, run `bash scripts/generate-client.sh` from the root and commit the generated client.
 

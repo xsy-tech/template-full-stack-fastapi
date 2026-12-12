@@ -75,6 +75,8 @@ Self-hosted deployment with Docker Compose: [deployment-docker-compose.md](./dep
 
 ## Development
 
+本模板启动的服务和 Docker 发布端口统一监听 `0.0.0.0`，禁止将 `127.0.0.1` 用作监听地址。浏览器使用 `localhost`、宿主机 IP 或部署域名访问。
+
 General development docs: [development.md](./development.md).
 
 This includes the local FastAPI and Vite workflow, Docker Compose services, `.env` configuration, and more.

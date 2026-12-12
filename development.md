@@ -20,7 +20,7 @@ uv run bash scripts/prestart.sh
 Start the FastAPI development server:
 
 ```bash
-uv run fastapi dev
+uv run fastapi dev --host 0.0.0.0
 ```
 
 In another terminal, from the project root, install the frontend dependencies and start the Vite development server:

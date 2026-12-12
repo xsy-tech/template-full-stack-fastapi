@@ -20,7 +20,7 @@ Then, from `./backend/`, install the dependencies, prepare the database, and sta
 ```console
 $ uv sync
 $ uv run bash scripts/prestart.sh
-$ uv run fastapi dev
+$ uv run fastapi dev --host 0.0.0.0
 ```
 
 The API is available at `http://localhost:8000`, with automatic interactive docs at `http://localhost:8000/docs`.

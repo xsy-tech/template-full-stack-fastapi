@@ -3,7 +3,7 @@ name: Test Backend
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 permissions:
   contents: read
@@ -12,6 +12,11 @@ jobs:
   test-backend:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: external-db-backend
+      queue: max
+    env:
+      DATABASE_URL: ${{ secrets.TEST_DATABASE_URL_BACKEND }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -25,21 +30,29 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.2
         with:
           version: "latest-known"
-      - run: docker compose down -v --remove-orphans
-      - run: docker compose up -d --wait db mailpit
+      - name: Report unavailable external test database
+        if: env.DATABASE_URL == ''
+        run: echo "::warning::Backend database tests require TEST_DATABASE_URL_BACKEND"
+      - if: env.DATABASE_URL != ''
+        run: docker compose up -d --wait mailpit
       - name: Migrate DB
+        if: env.DATABASE_URL != ''
         run: uv run bash scripts/prestart.sh
         working-directory: backend
       - name: Run tests
+        if: env.DATABASE_URL != ''
         run: uv run bash scripts/tests-start.sh "Coverage for ${{ github.sha }}"
         working-directory: backend
-      - run: docker compose down -v --remove-orphans
+      - if: always() && env.DATABASE_URL != ''
+        run: docker compose down --remove-orphans
       - name: Store coverage files
+        if: env.DATABASE_URL != ''
         uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-html
           path: backend/htmlcov
           include-hidden-files: true
       - name: Coverage report
+        if: env.DATABASE_URL != ''
         run: uv run coverage report --fail-under=90
         working-directory: backend

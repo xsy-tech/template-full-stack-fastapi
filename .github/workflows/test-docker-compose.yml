@@ -3,7 +3,7 @@ name: Test Docker Compose
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 permissions:
   contents: read
@@ -13,17 +13,29 @@ jobs:
   test-docker-compose:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: external-db-compose
+      queue: max
+    env:
+      DATABASE_URL: ${{ secrets.TEST_DATABASE_URL_COMPOSE }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - run: docker compose build
-      - run: docker compose down -v --remove-orphans
-      - run: docker compose run --rm backend bash scripts/prestart.sh
-      - run: docker compose up -d --wait backend adminer
+      - name: Migrate the external test database
+        if: env.DATABASE_URL != ''
+        run: docker compose run --rm backend bash scripts/prestart.sh
+      - name: Report unavailable external test database
+        if: env.DATABASE_URL == ''
+        run: echo "::warning::Compose migrations require TEST_DATABASE_URL_COMPOSE"
+      - name: Start the Compose smoke services
+        # The health and frontend routes can run without opening a DB connection.
+        run: DATABASE_URL="${DATABASE_URL:-postgresql://smoke.invalid/app}" docker compose up -d --wait backend adminer
       - name: Test backend is up
-        run: curl http://localhost:8000/api/v1/utils/health-check
+        run: curl --fail --silent --show-error http://localhost:8000/api/v1/utils/health-check/
       - name: Test frontend is up
-        run: curl http://localhost:8000
-      - run: docker compose down -v --remove-orphans
+        run: curl --fail --silent --show-error http://localhost:8000/ | grep -q '<div id="root">'
+      - if: always()
+        run: docker compose down --remove-orphans

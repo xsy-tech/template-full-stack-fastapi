@@ -26,7 +26,7 @@ jobs:
       SMTP_USER: ${{ vars.SMTP_USER }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       EMAILS_FROM_EMAIL: ${{ vars.EMAILS_FROM_EMAIL }}
-      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SENTRY_DSN: ${{ vars.SENTRY_DSN }}
     steps:
       - name: Checkout
@@ -34,8 +34,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Build
-        run: docker compose -f compose.yml -f compose.deploy.yml build
+        run: docker compose --env-file /dev/null -f compose.yml -f compose.deploy.yml build
       - name: Prepare database
-        run: docker compose -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
+        run: docker compose --env-file /dev/null -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
       - name: Start application
-        run: docker compose -f compose.yml -f compose.deploy.yml up -d
+        run: docker compose --env-file /dev/null -f compose.yml -f compose.deploy.yml up -d
